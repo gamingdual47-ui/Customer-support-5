@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>X-Battle Support - User</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <!-- Firebase v8 CDN -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #0f172a, #111827);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      color: #e5e7eb;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: rgba(15, 23, 42, 0.96);
+      border-radius: 18px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: radial-gradient(circle at top left, #1d4ed8, #020617);
+    }
+
+    .card-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.1);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .card-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 80vh;
+    }
+
+    .field-group {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .field-group input {
+      flex: 1;
+    }
+
+    label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #9ca3af;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      background: #020617;
+      color: #e5e7eb;
+      font-size: 13px;
+      outline: none;
+    }
+
+    input:focus, textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.5);
+    }
+
+    textarea {
+      resize: none;
+      min-height: 60px;
+    }
+
+    button {
+      border: none;
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      box-shadow: 0 12px 22px rgba(37, 99, 235, 0.4);
+      width: 100%;
+      margin-top: 4px;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 16px 30px rgba(37, 99, 235, 0.6);
+    }
+
+    .btn-primary:active {
+      transform: translateY(0);
+      box-shadow: 0 10px 18px rgba(37, 99, 235, 0.45);
+    }
+
+    .status {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-bottom: 4px;
+    }
+
+    .status span {
+      color: #22c55e;
+      font-weight: 500;
+    }
+
+    .chat-box {
+      margin-top: 6px;
+      border-radius: 12px;
+      border: 1px solid rgba(55, 65, 81, 0.9);
+      background: rgba(15, 23, 42, 0.9);
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      height: 260px;
+    }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .msg {
+      max-width: 80%;
+      padding: 8px 10px;
+      border-radius: 14px;
+      font-size: 13px;
+      line-height: 1.3;
+      word-wrap: break-word;
+      position: relative;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: white;
+      border-bottom-right-radius: 2px;
+    }
+
+    .msg-admin {
+      align-self: flex-start;
+      background: #020617;
+      border: 1px solid rgba(75, 85, 99, 0.9);
+      border-bottom-left-radius: 2px;
+    }
+
+    .msg-meta {
+      font-size: 10px;
+      opacity: 0.7;
+      margin-top: 3px;
+      text-align: right;
+    }
+
+    .chat-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .chat-input-row textarea {
+      flex: 1;
+      min-height: 40px;
+      max-height: 80px;
+    }
+
+    .chat-input-row button {
+      padding-inline: 14px;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      font-size: 12px;
+      color: #6b7280;
+      text-align: center;
+      margin-top: 30px;
+    }
+
+    .tagline {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: 4px;
+    }
+
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div>
+      <h2>X-Battle Support</h2>
+      <p class="tagline">Facing an issue? Chat with support.</p>
+    </div>
+    <span class="badge">User</span>
+  </div>
+
+  <div class="card-body">
+    <div>
+      <div class="field-group">
+        <div style="flex: 1;">
+          <label>Your Name</label>
+          <input id="userName" placeholder="Eg. Aman">
+        </div>
+        <div style="flex: 1;">
+          <label>Email</label>
+          <input id="userEmail" placeholder="you@example.com">
+        </div>
+      </div>
+      <button class="btn-primary" id="startChatBtn">Start / Connect Support</button>
+      <div class="status" id="ticketStatus">Not connected yet.</div>
+    </div>
+
+    <div class="chat-box">
+      <div class="messages" id="messages"></div>
+      <div class="empty-state" id="emptyState">Start support to send your first message.</div>
+
+      <div class="chat-input-row">
+        <textarea id="messageInput" placeholder="Type your message..." disabled></textarea>
+        <button id="sendBtn" disabled>Send</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ✅ Tumhara Firebase config yahan laga diya hai
+  const firebaseConfig = {
+    apiKey: "AIzaSyBG8hdDTLHBkzKllmVCNBUCLY7__voaQP8",
+    authDomain: "turnament-398d5.firebaseapp.com",
+    databaseURL: "https://turnament-398d5-default-rtdb.firebaseio.com",
+    projectId: "turnament-398d5",
+    storageBucket: "turnament-398d5.firebasestorage.app",
+    messagingSenderId: "755439343248",
+    appId: "1:755439343248:web:b62aa3fe4e5e2386d62a15",
+    measurementId: "G-1T30Q5BRBR"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  let currentTicketId = null;
+  let messagesUnsub = null;
+
+  const userNameInput = document.getElementById('userName');
+  const userEmailInput = document.getElementById('userEmail');
+  const startChatBtn = document.getElementById('startChatBtn');
+  const messagesDiv = document.getElementById('messages');
+  const emptyStateDiv = document.getElementById('emptyState');
+  const messageInput = document.getElementById('messageInput');
+  const sendBtn = document.getElementById('sendBtn');
+  const ticketStatus = document.getElementById('ticketStatus');
+
+  function loadLocalSession() {
+    const savedName = localStorage.getItem('xb_user_name');
+    const savedEmail = localStorage.getItem('xb_user_email');
+    const savedTicketId = localStorage.getItem('xb_ticket_id');
+
+    if (savedName) userNameInput.value = savedName;
+    if (savedEmail) userEmailInput.value = savedEmail;
+
+    if (savedTicketId && savedEmail) {
+      currentTicketId = savedTicketId;
+      connectToTicket(savedTicketId);
+      ticketStatus.innerHTML = `Connected to existing ticket.`;
+      enableChat();
+    }
+  }
+
+  loadLocalSession();
+
+  startChatBtn.addEventListener('click', async () => {
+    const name = userNameInput.value.trim();
+    const email = userEmailInput.value.trim();
+
+    if (!name || !email) {
+      alert('Please enter your name and email.');
+      return;
+    }
+
+    userNameInput.disabled = true;
+    userEmailInput.disabled = true;
+    startChatBtn.disabled = true;
+
+    localStorage.setItem('xb_user_name', name);
+    localStorage.setItem('xb_user_email', email);
+
+    if (currentTicketId) {
+      ticketStatus.innerHTML = 'Connected to existing ticket.';
+      enableChat();
+      return;
+    }
+
+    try {
+      const ticketRef = await db.collection('tickets').add({
+        userName: name,
+        userEmail: email,
+        status: 'open',
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        lastUpdated: firebase.firestore.FieldValue.serverTimestamp()
+      });
+
+      currentTicketId = ticketRef.id;
+      localStorage.setItem('xb_ticket_id', currentTicketId);
+      ticketStatus.innerHTML = 'Support ticket created. You can chat now.';
+      connectToTicket(currentTicketId);
+      enableChat();
+    } catch (err) {
+      console.error(err);
+      alert('Unable to start support. Please try again.');
+      userNameInput.disabled = false;
+      userEmailInput.disabled = false;
+      startChatBtn.disabled = false;
+    }
+  });
+
+  function enableChat() {
+    messageInput.disabled = false;
+    sendBtn.disabled = false;
+    emptyStateDiv.innerText = 'Type your message below to chat with support.';
+  }
+
+  function connectToTicket(ticketId) {
+    if (messagesUnsub) messagesUnsub();
+
+    messagesUnsub = db.collection('tickets')
+      .doc(ticketId)
+      .collection('messages')
+      .orderBy('createdAt', 'asc')
+      .onSnapshot(snapshot => {
+        messagesDiv.innerHTML = '';
+        if (snapshot.empty) {
+          emptyStateDiv.style.display = 'block';
+        } else {
+          emptyStateDiv.style.display = 'none';
+        }
+
+        snapshot.forEach(doc => {
+          const msg = doc.data();
+          const isUser = msg.sender === 'user';
+
+          const msgDiv = document.createElement('div');
+          msgDiv.classList.add('msg', isUser ? 'msg-user' : 'msg-admin');
+          msgDiv.innerHTML = `
+            <div>${msg.text}</div>
+            <div class="msg-meta">${isUser ? 'You' : 'Support'} • ${
+              msg.createdAt && msg.createdAt.toDate
+                ? msg.createdAt.toDate().toLocaleTimeString()
+                : ''
+            }</div>
+          `;
+          messagesDiv.appendChild(msgDiv);
+        });
+
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      });
+  }
+
+  sendBtn.addEventListener('click', sendMessage);
+  messageInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  async function sendMessage() {
+    const text = messageInput.value.trim();
+    if (!text || !currentTicketId) return;
+
+    try {
+      await db.collection('tickets')
+        .doc(currentTicketId)
+        .collection('messages')
+        .add({
+          sender: 'user',
+          text,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+
+      await db.collection('tickets')
+        .doc(currentTicketId)
+        .update({
+          lastUpdated: firebase.firestore.FieldValue.serverTimestamp(),
+          status: 'open'
+        });
+
+      messageInput.value = '';
+    } catch (err) {
+      console.error(err);
+      alert('Failed to send message.');
+    }
+  }
+</script>
+</body>
+</html>
